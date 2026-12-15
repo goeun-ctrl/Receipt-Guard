@@ -51,6 +51,17 @@ python scripts/report_numbers.py && python scripts/make_report.py
 ### 판정 데모 (최종 구성)
 
 ```bash
+> **한글 모델 받기 (데모의 "원" 자동 제외에 필요).** 총액 상자 끝의 "원" 글자를 판별하려고 EasyOCR 한글 모델(`korean_g2`, 약 15MB)을 씁니다.
+> 처음 실행할 때 EasyOCR이 자동으로 내려받습니다. 수동으로 받으려면:
+>
+> ```bash
+> curl -L -o korean_g2.zip https://github.com/JaidedAI/EasyOCR/releases/download/v1.3/korean_g2.zip
+> unzip korean_g2.zip -d ~/.EasyOCR/model/   # korean_g2.pth
+> ```
+>
+> 영어 모델(`english_g2.pth`)과 글자 검출 모델(`craft_mlt_25k.pth`)도 같은 폴더에 있어야 하며, 없으면 같은 방식으로 자동으로 받습니다.
+> `demo/real_kr/`(직접 촬영한 영수증)는 개인정보가 있어 저장소에 없습니다. `demo/run_real.py`는 본인 사진과 주석 파일(`samples.json`)을 같은 구조로 넣어야 돌아갑니다.
+
 python demo/rg_demo.py            # Gradio 화면: [내 영수증 확인] 사진 업로드 + 총액 클릭 + 품목 금액 입력, [샘플로 체험]
 python demo/rg_demo.py --batch    # 샘플 10장 × 3종류 × 3화질 판정 → demo/batch_results.csv
 python demo/make_captures.py      # 노션용 캡처와 시나리오 그림 → docs/demo_fig/

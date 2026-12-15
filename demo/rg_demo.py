@@ -176,20 +176,16 @@ def _won(v) -> str:
 
 
 def render(sample: dict, res: dict) -> tuple:
-    rows = "".join(f"<tr><td>{r['name']}</td><td style='text-align:right'>{r['price']}</td></tr>" for r in sample["rows"])
-    items = (f"<table style='width:100%;border-collapse:collapse'>{rows}"
-             f"<tr style='border-top:2px solid #0E2A52;font-weight:700'><td>품목 합계 (기대 총액)</td>"
-             f"<td style='text-align:right'>{_won(res['expected'])}</td></tr>"
-             f"<tr style='font-weight:700;color:#1F5FA8'><td>영수증에 인쇄된 총액 (읽은 값)</td>"
-             f"<td style='text-align:right'>{_won(res['read'])}</td></tr></table>")
+    rows = "".join(f"<tr><td>{r['name']}</td><td class='ap-r'>{r['price']}</td></tr>" for r in sample["rows"])
+    items = (f"<table class='ap-tbl'>{rows}"
+             f"<tr class='ap-sum'><td>품목 합계</td><td class='ap-r'>{_won(res['expected'])}</td></tr>"
+             f"<tr class='ap-read'><td>영수증에 인쇄된 총액</td><td class='ap-r'>{_won(res['read'])}</td></tr></table>")
     if res["suspect"]:
-        color, title, desc = "#C0392B", "확인 요청", "인쇄된 총액이 품목 합계와 맞지 않습니다. 담당자가 원본을 확인하세요."
+        cls, title, desc = "bad", "확인 요청", "인쇄된 총액이 품목 합계와 맞지 않습니다. 원본을 확인해 주세요."
     else:
-        color, title, desc = "#1E8449", "자동 통과", "인쇄된 총액이 품목 합계와 일치합니다."
-    verdict = (f"<div style='border-radius:10px;padding:14px 18px;background:{color}15;border:2px solid {color}'>"
-               f"<div style='font-size:26px;font-weight:800;color:{color}'>{title}</div><div>{desc}</div>"
-               f"<div style='margin-top:8px;color:#555;font-size:13px'>불일치 점수 {res['score']:.1f} / 기준 {res['theta']:.1f} "
-               f"(기준은 화질에 맞춰 자동 조정)</div></div>")
+        cls, title, desc = "ok", "자동 통과", "인쇄된 총액이 품목 합계와 일치합니다."
+    verdict = (f"<div class='ap-verdict {cls}'><div class='ap-vt'>{title}</div><div class='ap-vd'>{desc}</div>"
+               f"<div class='ap-vs'>불일치 점수 {res['score']:.1f} · 기준 {res['theta']:.1f} (화질에 맞춰 자동 조정)</div></div>")
     return items, verdict
 
 
@@ -242,6 +238,50 @@ def _local_box(img: Image.Image, x: int, y: int, sc: int = 2):
         return None
     q = min(hit, key=lambda q: (q[2] - q[0]) * (q[3] - q[1]))
     return _merge_line(bs, q)
+
+
+CSS = """
+:root, .gradio-container {
+  --body-background-fill: #f5f5f7; --background-fill-primary: #ffffff; --background-fill-secondary: #f5f5f7;
+  --block-background-fill: #ffffff; --block-border-color: #e0e0e0; --block-border-width: 1px; --block-shadow: none;
+  --block-radius: 18px; --block-label-background-fill: transparent; --block-label-text-color: #7a7a7a;
+  --body-text-color: #1d1d1f; --body-text-size: 17px; --input-radius: 11px; --input-shadow: none; --input-border-color: #e0e0e0;
+  --button-primary-background-fill: #0066cc; --button-primary-background-fill-hover: #0071e3; --button-primary-text-color: #ffffff;
+  --button-primary-border-color: #0066cc; --button-large-radius: 9999px; --button-large-text-weight: 400; --button-shadow: none;
+  --slider-color: #0066cc; --checkbox-background-color-selected: #0066cc; --checkbox-border-color-selected: #0066cc;
+  --color-accent: #0066cc; --font: 'SF Pro Text','Apple SD Gothic Neo','Pretendard','Malgun Gothic',system-ui,-apple-system,sans-serif;
+}
+.gradio-container {max-width: 100% !important; padding: 0 !important; font-family: var(--font) !important; letter-spacing: -0.374px;}
+.ap-hero {background:#272729; color:#fff; text-align:center; padding:72px 24px 64px;}
+.ap-hero h1 {margin:0; font-size:56px; line-height:1.07; font-weight:600; letter-spacing:-0.28px; color:#fff;}
+.ap-hero .ap-tag {margin:14px auto 0; max-width:640px; font-size:21px; line-height:1.19; font-weight:600; letter-spacing:0.231px; color:#fff;}
+.ap-hero .ap-sub {margin:12px auto 0; max-width:640px; font-size:17px; line-height:1.47; color:#cccccc;}
+.ap-hero .ap-pills {margin-top:22px;} .ap-hero .ap-pills span {display:inline-block; margin:0 5px; padding:8px 18px; border-radius:9999px; background:#0066cc; color:#fff; font-size:14px; letter-spacing:-0.224px;}
+.ap-wrap {max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px;}
+.ap-steps {display:flex; gap:16px; margin:0 0 20px;}
+.ap-step {flex:1; background:#fff; border:1px solid #e0e0e0; border-radius:18px; padding:18px 20px; font-size:17px; color:#1d1d1f;}
+.ap-step b {display:block; font-size:14px; color:#0066cc; font-weight:600; margin-bottom:4px; letter-spacing:-0.224px;}
+.ap-tbl {width:100%; border-collapse:collapse; font-size:17px;} .ap-tbl td {padding:11px 4px; border-bottom:1px solid #e0e0e0;}
+.ap-r {text-align:right; font-variant-numeric:tabular-nums;} .ap-sum td {font-weight:600; border-top:1px solid #1d1d1f;} .ap-read td {font-weight:600; color:#0066cc; border-bottom:none;}
+.ap-verdict {border-radius:18px; padding:24px 26px; background:#fff; border:1px solid #e0e0e0;}
+.ap-vt {font-size:34px; line-height:1.1; font-weight:600; letter-spacing:-0.374px;} .ap-vd {margin-top:8px; font-size:17px; color:#1d1d1f;}
+.ap-vs {margin-top:10px; font-size:14px; color:#7a7a7a; letter-spacing:-0.224px;}
+.ap-verdict.ok {border-color:#0066cc;} .ap-verdict.ok .ap-vt {color:#0066cc;}
+.ap-verdict.bad {border-color:#c0392b;} .ap-verdict.bad .ap-vt {color:#c0392b;}
+button.primary {border-radius:9999px !important; padding: 11px 22px !important; font-weight:400 !important;}
+button:active {transform: scale(0.95);}
+.tab-nav button, button[role=tab] {font-size:17px !important;}
+footer {display:none !important;}
+@media (max-width: 800px) {.ap-hero h1 {font-size:34px;} .ap-steps {flex-direction:column;}}
+"""
+
+HERO = """<div class='ap-hero'><h1>ReceiptGuard</h1>
+<div class='ap-tag'>영수증 총액이 품목 합계와 맞는지 확인합니다.</div>
+<div class='ap-sub'>읽기 실수와 숫자 위조를 구분해, 정말 확인이 필요한 영수증만 골라 줍니다. 사진은 이 컴퓨터에서만 처리됩니다.</div>
+<div class='ap-pills'><span>자동 통과</span><span>확인 요청</span></div></div>"""
+
+STEPS = """<div class='ap-steps'><div class='ap-step'><b>1</b>영수증 사진을 올립니다</div>
+<div class='ap-step'><b>2</b>사진에서 총액 숫자를 클릭합니다</div><div class='ap-step'><b>3</b>품목 금액을 적고 확인합니다</div></div>"""
 
 
 def build_ui():
@@ -311,11 +351,12 @@ def build_ui():
         tbl, verdict = render(s_, res)
         return res["image"], verdict + "<div style='height:10px'></div>" + tbl
 
-    with gr.Blocks(title="ReceiptGuard 데모") as ui:
-        gr.Markdown("## ReceiptGuard: 영수증 총액이 품목 합계와 맞는지 확인합니다")
+    with gr.Blocks(title="ReceiptGuard 데모", css=CSS, theme=gr.themes.Base()) as ui:
+        gr.HTML(HERO)
+        wrap = gr.Column(elem_classes="ap-wrap")
+        wrap.__enter__()
         with gr.Tab("내 영수증 확인"):
-            gr.Markdown("영수증 사진을 올리고, **총액 숫자를 클릭**한 뒤 품목 금액을 적으면 인쇄된 총액이 품목 합계와 맞는지 확인합니다. "
-                        "사진은 이 컴퓨터에서만 처리되고 밖으로 나가지 않습니다.")
+            gr.HTML(STEPS)
             st_orig, st_img, st_boxes, st_box = gr.State(), gr.State(), gr.State(), gr.State()
             up = gr.Image(label="영수증 사진 올리기", type="pil", sources=["upload", "clipboard"])
             msg = gr.Markdown()
@@ -346,6 +387,7 @@ def build_ui():
                     items = gr.HTML()
             for c in (btn.click, sid.change, kind.change, scen.change):
                 c(go, [sid, kind, scen], [img, items, verdict])
+        wrap.__exit__(None, None, None)
     return ui
 
 
