@@ -32,8 +32,7 @@ def card(sample, kind_key, scen, fname, title):
     im.save(os.path.join(OUT, fname)); return res
 
 s = {x["id"]: x for x in D.samples()}["cord_train_85"]
-for k, f, t in [("원본 영수증", "demo_1_original.png", "① 원본 영수증"), ("총액을 위조한 영수증", "demo_2_forged.png", "② 총액을 위조한 영수증"),
-                ("같은 숫자를 다시 그린 영수증(대조군)", "demo_3_control.png", "③ 같은 숫자를 다시 그린 영수증 (대조군)")]:
+for k, f, t in [("원본 영수증", "demo_1_original.png", "① 원본 영수증"), ("총액을 위조한 영수증", "demo_2_forged.png", "② 총액을 위조한 영수증")]:
     r = card(s, k, "원본 화질", f, t); print(f, "확인요청" if r["suspect"] else "통과", D._won(r["read"]), round(r["score"], 1))
 
 # 시나리오: 영수증 N장, 위조 발생률 p
