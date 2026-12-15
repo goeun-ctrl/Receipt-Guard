@@ -65,6 +65,7 @@ python scripts/report_numbers.py && python scripts/make_report.py
 python demo/rg_demo.py            # Gradio 화면: [내 영수증 확인] 사진 업로드 + 총액 클릭 + 품목 금액 입력, [샘플로 체험]
 python demo/rg_demo.py --batch    # 샘플 10장 × 3종류 × 3화질 판정 → demo/batch_results.csv
 python demo/make_captures.py      # 노션용 캡처와 시나리오 그림 → docs/demo_fig/
+python demo/eval_forensic.py      # 편집 흔적 신호 평가(정상/위조/대조군) → demo/forensic_results.csv
 python demo/run_real.py          # 직접 촬영한 영수증(demo/real_kr/, 개인정보가 있어 저장소 밖으로 내보내지 않음) 판정
 python demo/bench_final.py        # 최종 구성의 속도·크기 측정 → docs/bench_final.json
 ```

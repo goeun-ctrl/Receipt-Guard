@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ.setdefault("RECEIPTGUARD_READER_WEIGHTS", os.path.join(ROOT, "results_reader2_b", "reader_ft.pt"))
 os.environ.setdefault("RECEIPTGUARD_ALLOW", "0123456789.,Rp ")
 
+from forensic import edit_signal, reference_boxes  # noqa: E402
 from receiptguard.calibrate import apply_thresholds  # noqa: E402
 from receiptguard.data import Receipt  # noqa: E402
 from receiptguard.degrade import apply_scenario, scale_box  # noqa: E402
@@ -93,7 +94,10 @@ def judge(sample: dict, kind: str, scenario: str) -> dict:
     shown = deg.convert("RGB")
     ImageDraw.Draw(shown).rectangle(sbox, outline=(214, 40, 40), width=max(2, shown.width // 150))
     theta = float(np.asarray(cal["thetas"])[int(np.digitize([lsharp], cal["edges"])[0])])
-    return {"image": shown, "read": read, "expected": exp, "score": score, "theta": theta, "suspect": suspect, "kind": kind}
+    from receiptguard.ocr import detect_boxes
+
+    fz = edit_signal(deg, sbox, detect_boxes(deg, "easyocr"))
+    return {"image": shown, "read": read, "expected": exp, "score": score, "theta": theta, "suspect": suspect, "kind": kind, "forensic": fz}
 
 
 _KO = {}
@@ -131,7 +135,7 @@ def trim_won(img: Image.Image, box):
     return (x0, y0, x0 + segs[-2][1] + 2, y1)
 
 
-def judge_image(img: Image.Image, box, expected: float, strip_won=None) -> dict:
+def judge_image(img: Image.Image, box, expected: float, strip_won=None, boxes=None, items=None) -> dict:
     """업로드한 영수증 사진(변형 없음)과 총액 상자, 기대 총액(품목 합계)으로 판정한다."""
     (model, conv, dev), cal = _verifier()
     if strip_won is None:  # 자동: 한글 모델이 '원'을 읽었을 때만 잘라낸다
@@ -150,7 +154,31 @@ def judge_image(img: Image.Image, box, expected: float, strip_won=None) -> dict:
     shown = img.convert("RGB")
     ImageDraw.Draw(shown).rectangle((x0, y0, x1, y1), outline=(214, 40, 40), width=max(2, shown.width // 150))
     theta = float(np.asarray(cal["thetas"])[int(np.digitize([lsharp], cal["edges"])[0])])
-    return {"image": shown, "read": read, "expected": float(expected), "score": score, "theta": theta, "suspect": suspect}
+    out = {"image": shown, "read": read, "expected": float(expected), "score": score, "theta": theta, "suspect": suspect,
+           "forensic": edit_signal(img, (x0, y0, x1, y1), boxes) if boxes else (None, None, 0)}
+    if boxes and items:
+        out["item_check"] = match_items(img, boxes, (x0, y0, x1, y1), items)
+    return out
+
+
+def match_items(img: Image.Image, boxes, tbox, items):
+    """입력한 품목 금액이 총액과 같은 열에서 실제로 읽히는지 본다. 반환: [(금액, 찾았는가)]"""
+    refs = reference_boxes(boxes, tbox, min_ref=1)
+    printed = []
+    for b in refs:
+        h = b[3] - b[1]
+        py, px = max(int(0.4 * h), 4), max(int(0.02 * (b[2] - b[0])), 2)
+        line = img.convert("RGB").crop((max(int(b[0]) - px, 0), max(int(b[1]) - py, 0), min(int(b[2]) + px, img.width), min(int(b[3]) + py, img.height)))
+        printed.append(integer_from_text(_recognize_line_conf(line, ENGINE)[0]))
+    pool = list(printed)
+    res = []
+    for v in items:
+        if float(v) in pool:
+            pool.remove(float(v))
+            res.append((v, True))
+        else:
+            res.append((v, False))
+    return res
 
 
 def prepare_upload(img: Image.Image, max_side: int = 1400) -> Image.Image:
@@ -175,17 +203,55 @@ def _won(v) -> str:
     return "읽지 못함" if v is None else f"{int(round(v)):,}"
 
 
+def _ga(word: str) -> str:
+    c = word[-1]
+    return word + ("이" if "가" <= c <= "힣" and (ord(c) - 0xAC00) % 28 else "가")
+
+
+def edit_alarm(fz, suspect: bool) -> bool:
+    """빨간 경고 조건: 흔적 신호가 크거나(4.5 이상), 금액이 안 맞는데(확인 요청) 흔적 신호도 어느 정도(3 이상) 있을 때."""
+    z = fz[0] if fz else None
+    return z is not None and (z >= 4.5 or (suspect and z >= 3.0))
+
+
+def _forensic_html(fz, suspect: bool = False) -> str:
+    z, feat, n = fz if fz else (None, None, 0)
+    if z is None:
+        body, cls = "비교할 다른 숫자를 충분히 찾지 못해 이번에는 계산하지 못했습니다.", "na"
+    elif edit_alarm(fz, suspect):
+        why = "크게 다르고 금액도 맞지 않습니다" if (suspect and z < 4.5) else "크게 다릅니다"
+        body, cls = f"<b>편집·합성 흔적이 의심됩니다.</b><br>총액 숫자의 <b>{_ga(feat)}</b> 같은 열의 다른 숫자들과 {why}.<div class='ap-vs'>비교한 숫자 {n}개 · 차이 {z:.1f}</div>", "bad"
+    elif z >= 3:
+        body, cls = f"총액 숫자의 {_ga(feat)} 다른 숫자들과 조금 다릅니다.<div class='ap-vs'>비교한 숫자 {n}개 · 차이 {z:.1f}</div>", "mid"
+    else:
+        body, cls = f"총액 숫자의 화질 특성이 같은 열의 다른 숫자들과 비슷합니다.<div class='ap-vs'>비교한 숫자 {n}개 · 차이 {z:.1f}</div>", "ok"
+    return (f"<div class='ap-note {cls}'><div class='ap-nt'>편집 흔적 참고 신호</div><div>{body}</div></div>")
+
+
 def render(sample: dict, res: dict) -> tuple:
     rows = "".join(f"<tr><td>{r['name']}</td><td class='ap-r'>{r['price']}</td></tr>" for r in sample["rows"])
-    items = (f"<table class='ap-tbl'>{rows}"
+    items = (f"<div class='ap-card'><table class='ap-tbl'>{rows}"
              f"<tr class='ap-sum'><td>품목 합계</td><td class='ap-r'>{_won(res['expected'])}</td></tr>"
-             f"<tr class='ap-read'><td>영수증에 인쇄된 총액</td><td class='ap-r'>{_won(res['read'])}</td></tr></table>")
+             f"<tr class='ap-read'><td>영수증에 인쇄된 총액</td><td class='ap-r'>{_won(res['read'])}</td></tr></table></div>")
+    diff = res["read"] - res["expected"] if res.get("read") is not None else None
     if res["suspect"]:
-        cls, title, desc = "bad", "확인 요청", "인쇄된 총액이 품목 합계와 맞지 않습니다. 원본을 확인해 주세요."
+        cls, title = "bad", "확인 요청"
+        desc = (f"인쇄된 총액은 {_won(res['read'])}, 품목 합계는 {_won(res['expected'])}입니다.<br>{_won(abs(diff))} 차이가 납니다. 원본을 확인해 주세요."
+                if diff else "인쇄된 총액이 품목 합계와 맞지 않습니다.<br>원본을 확인해 주세요.")
     else:
         cls, title, desc = "ok", "자동 통과", "인쇄된 총액이 품목 합계와 일치합니다."
     verdict = (f"<div class='ap-verdict {cls}'><div class='ap-vt'>{title}</div><div class='ap-vd'>{desc}</div>"
                f"<div class='ap-vs'>불일치 점수 {res['score']:.1f} · 기준 {res['theta']:.1f} (화질에 맞춰 자동 조정)</div></div>")
+    verdict += _forensic_html(res.get("forensic"), res["suspect"])
+    ic = res.get("item_check")
+    if ic:
+        miss = [v for v, ok in ic if not ok]
+        if miss:
+            lst = ", ".join(_won(v) for v in miss)
+            verdict += (f"<div class='ap-note mid'><div class='ap-nt'>품목 금액 확인</div>입력한 금액 {lst}을(를) 영수증의 같은 열에서 찾지 못했습니다."
+                        f"<br>잘못 입력했거나, 인쇄된 숫자가 바뀌었거나, 숫자를 읽지 못했을 수 있습니다.</div>")
+        else:
+            verdict += "<div class='ap-note ok'><div class='ap-nt'>품목 금액 확인</div>입력한 품목 금액이 모두 영수증의 같은 열에서 읽혔습니다.</div>"
     return items, verdict
 
 
@@ -261,17 +327,27 @@ CSS = """
 .ap-steps {display:flex; gap:16px; margin:0 0 20px;}
 .ap-step {flex:1; background:#fff; border:1px solid #e0e0e0; border-radius:18px; padding:18px 20px; font-size:17px; color:#1d1d1f;}
 .ap-step b {display:block; font-size:14px; color:#0066cc; font-weight:600; margin-bottom:4px; letter-spacing:-0.224px;}
-.ap-tbl {width:100%; border-collapse:collapse; font-size:17px;} .ap-tbl td {padding:11px 4px; border-bottom:1px solid #e0e0e0;}
-.ap-r {text-align:right; font-variant-numeric:tabular-nums;} .ap-sum td {font-weight:600; border-top:1px solid #1d1d1f;} .ap-read td {font-weight:600; color:#0066cc; border-bottom:none;}
+.ap-card {background:#fff; border:1px solid #e0e0e0; border-radius:18px; padding:8px 28px 10px; margin-top:14px;}
+.ap-tbl {width:100% !important; border-collapse:collapse !important; font-size:17px; border:0 !important; margin:0 !important;}
+.ap-tbl td, .ap-tbl tr {border:0 !important; background:transparent !important;}
+.ap-tbl td {padding:16px 6px !important; border-bottom:1px solid #f0f0f0 !important; text-align:left; width:62%;}
+.ap-tbl td.ap-r {width:38%; text-align:right !important; font-variant-numeric:tabular-nums;}
+.ap-sum td {font-weight:600; border-top:1px solid #1d1d1f !important; padding-top:18px !important;}
+.ap-read td {font-weight:600; color:#0066cc; border-bottom:0 !important;}
 .ap-verdict {border-radius:18px; padding:24px 26px; background:#fff; border:1px solid #e0e0e0;}
 .ap-vt {font-size:34px; line-height:1.1; font-weight:600; letter-spacing:-0.374px;} .ap-vd {margin-top:8px; font-size:17px; color:#1d1d1f;}
 .ap-vs {margin-top:10px; font-size:14px; color:#7a7a7a; letter-spacing:-0.224px;}
 .ap-verdict.ok {border-color:#0066cc;} .ap-verdict.ok .ap-vt {color:#0066cc;}
+.ap-note {margin-top:12px; border-radius:18px; padding:16px 22px; background:#fff; border:1px solid #e0e0e0; font-size:15px; line-height:1.47;}
+.ap-nt {font-size:14px; font-weight:600; color:#7a7a7a; margin-bottom:4px;}
+.ap-note.bad {border:2px solid #c0392b; background:#fdf1ef;} .ap-note.bad .ap-nt {color:#c0392b;} .ap-note.mid {border-color:#d9a400;} .ap-note.ok {border-color:#0066cc;}
 .ap-verdict.bad {border-color:#c0392b;} .ap-verdict.bad .ap-vt {color:#c0392b;}
 button.primary {border-radius:9999px !important; padding: 11px 22px !important; font-weight:400 !important;}
 button:active {transform: scale(0.95);}
 .tab-nav button, button[role=tab] {font-size:17px !important;}
 footer {display:none !important;}
+.ap-verdict, .ap-note, .ap-card, .ap-step, .ap-hero, .ap-tbl td {word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty;}
+.ap-vt, .ap-hero h1, .ap-tag {text-wrap: balance;}
 @media (max-width: 800px) {.ap-hero h1 {font-size:34px;} .ap-steps {flex-direction:column;}}
 """
 
@@ -340,13 +416,13 @@ def build_ui():
         ImageDraw.Draw(shown).rectangle(b, outline=(214, 40, 40), width=max(2, shown.width // 150))
         return shown, b, note + " 품목 금액을 입력하고 **확인**을 누르세요. 상자가 어긋나면 숫자 위를 다시 클릭하세요."
 
-    def check(img, box, items_text, strip):
+    def check(img, box, items_text, strip, boxes):
         if img is None or box is None:
             return None, "<div>사진을 올리고 총액 숫자를 클릭하세요.</div>"
         total, vals = parse_items(items_text)
         if not vals:
             return None, "<div>품목 금액을 입력하세요(예: 16,400 5,500 9,400). 세금이 따로 인쇄돼 있으면 함께 적으세요.</div>"
-        res = judge_image(img, box, total, strip_won=True if strip else None)
+        res = judge_image(img, box, total, strip_won=True if strip else None, boxes=boxes, items=vals)
         s_ = {"rows": [{"name": f"품목 {i + 1}", "price": f"{v:,}"} for i, v in enumerate(vals)]}
         tbl, verdict = render(s_, res)
         return res["image"], verdict + "<div style='height:10px'></div>" + tbl
@@ -372,7 +448,7 @@ def build_ui():
             angle.release(on_rotate, [st_orig, angle], [st_img, pic, st_boxes, msg])
             on_click.__annotations__["evt"] = gr.SelectData  # __future__ annotations가 문자열로 바꾸는 것을 되돌림
             pic.select(on_click, [st_img, st_boxes], [pic, st_box, msg])
-            run.click(check, [st_img, st_box, items_in, strip], [pic, out])
+            run.click(check, [st_img, st_box, items_in, strip, st_boxes], [pic, out])
         with gr.Tab("샘플로 체험"):
             gr.Markdown("샘플 영수증(CORD 테스트)을 고르고 종류와 화질을 바꿔 보세요. 품목 금액은 정답 데이터를 쓰는 조건입니다.")
             with gr.Row():

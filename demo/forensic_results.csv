@@ -1,0 +1,103 @@
+set,id,kind,scn,z,feat,n_ref
+CORD,cord_train_40,genuine,original,0.6720767079192361,바탕 밝기,6
+CORD,cord_train_40,genuine,low_0.5,,,0
+CORD,cord_train_40,forged,original,3.2898886875532547,글자 대비,4
+CORD,cord_train_40,forged,low_0.5,,,0
+CORD,cord_train_40,control,original,3.4926314212377854,글자 대비,4
+CORD,cord_train_40,control,low_0.5,,,0
+CORD,cord_train_48,genuine,original,1.6839446605759611,글자 대비,10
+CORD,cord_train_48,genuine,low_0.5,3.11547311565705,글자 대비,9
+CORD,cord_train_48,forged,original,8.482413724838874,바탕 잡음,10
+CORD,cord_train_48,forged,low_0.5,0.9442412322508122,바탕 잡음,9
+CORD,cord_train_48,control,original,6.937875945617733,선명도,10
+CORD,cord_train_48,control,low_0.5,1.1221385224486369,글자 대비,9
+CORD,cord_train_57,genuine,original,1.7817568288464602,바탕 잡음,4
+CORD,cord_train_57,genuine,low_0.5,2.9520774818215196,선명도,2
+CORD,cord_train_57,forged,original,3.5785646891472807,선명도,4
+CORD,cord_train_57,forged,low_0.5,3.906876203982714,글자 대비,2
+CORD,cord_train_57,control,original,6.67512469890287,선명도,4
+CORD,cord_train_57,control,low_0.5,2.188652413209981,글자 대비,2
+CORD,cord_train_84,genuine,original,5.155587591127701,선명도,6
+CORD,cord_train_84,genuine,low_0.5,5.332267185718004,선명도,6
+CORD,cord_train_84,forged,original,4.141828474232504,바탕 잡음,5
+CORD,cord_train_84,forged,low_0.5,2.031433320205117,선명도,6
+CORD,cord_train_84,control,original,3.671924078894075,바탕 잡음,6
+CORD,cord_train_84,control,low_0.5,2.2542874630535654,선명도,6
+CORD,cord_train_85,genuine,original,3.525173378965055,선명도,3
+CORD,cord_train_85,genuine,low_0.5,4.5126106406523725,선명도,3
+CORD,cord_train_85,forged,original,3.0176485060917457,선명도,3
+CORD,cord_train_85,forged,low_0.5,5.080016361889334,선명도,3
+CORD,cord_train_85,control,original,2.7947432484261547,선명도,3
+CORD,cord_train_85,control,low_0.5,4.643142926533356,선명도,3
+CORD,cord_train_106,genuine,original,6.205243778428415,바탕 밝기,5
+CORD,cord_train_106,genuine,low_0.5,10.367303561514685,선명도,2
+CORD,cord_train_106,forged,original,6.228365326412877,바탕 밝기,5
+CORD,cord_train_106,forged,low_0.5,5.834711886588385,선명도,2
+CORD,cord_train_106,control,original,6.338810189659672,바탕 밝기,5
+CORD,cord_train_106,control,low_0.5,8.55509713608863,선명도,2
+CORD,cord_train_118,genuine,original,2.7594761588317436,글자 대비,3
+CORD,cord_train_118,genuine,low_0.5,3.6371863020343866,글자 대비,3
+CORD,cord_train_118,forged,original,9.41566114377336,선명도,3
+CORD,cord_train_118,forged,low_0.5,4.208344439025253,선명도,3
+CORD,cord_train_118,control,original,8.277793498206094,선명도,3
+CORD,cord_train_118,control,low_0.5,2.902190657965402,선명도,3
+CORD,cord_train_157,genuine,original,3.0765189083498683,바탕 밝기,3
+CORD,cord_train_157,genuine,low_0.5,3.2624102576845266,바탕 밝기,3
+CORD,cord_train_157,forged,original,8.53061099040421,바탕 잡음,3
+CORD,cord_train_157,forged,low_0.5,4.826257764284465,선명도,3
+CORD,cord_train_157,control,original,8.963375477734315,바탕 잡음,3
+CORD,cord_train_157,control,low_0.5,4.029852118352486,선명도,3
+CORD,cord_train_179,genuine,original,1.936436970993313,바탕 잡음,12
+CORD,cord_train_179,genuine,low_0.5,1.8787429821881172,바탕 잡음,7
+CORD,cord_train_179,forged,original,7.914775451477703,선명도,11
+CORD,cord_train_179,forged,low_0.5,6.180473094993207,선명도,6
+CORD,cord_train_179,control,original,7.987026902805108,선명도,11
+CORD,cord_train_179,control,low_0.5,6.390177233598003,선명도,6
+CORD,cord_train_206,genuine,original,1.313499992153358,바탕 밝기,7
+CORD,cord_train_206,genuine,low_0.5,,,0
+CORD,cord_train_206,forged,original,7.517299924336086,글자 대비,7
+CORD,cord_train_206,forged,low_0.5,,,0
+CORD,cord_train_206,control,original,8.923378330608955,글자 대비,7
+CORD,cord_train_206,control,low_0.5,,,0
+한글,r1,genuine,original,1.3525441836420709,글자 대비,12
+한글,r1,genuine,low_0.5,2.5221297081617187,선명도,2
+한글,r1,forged,original,5.267815181148909,바탕 잡음,12
+한글,r1,forged,low_0.5,5.593092076097512,선명도,2
+한글,r1,control,original,5.3596392860038975,선명도,12
+한글,r1,control,low_0.5,7.294623499518617,선명도,2
+한글,r2,genuine,original,1.812530190026419,글자 대비,10
+한글,r2,genuine,low_0.5,3.139676870894008,글자 대비,7
+한글,r2,forged,original,6.192287771033914,바탕 잡음,10
+한글,r2,forged,low_0.5,4.515902641892356,선명도,7
+한글,r2,control,original,6.074046197812144,바탕 잡음,10
+한글,r2,control,low_0.5,2.6758471557094023,바탕 잡음,7
+한글,r3,genuine,original,2.2316933853041725,바탕 밝기,14
+한글,r3,genuine,low_0.5,1.8430189190012571,바탕 잡음,8
+한글,r3,forged,original,3.601818535340283,선명도,14
+한글,r3,forged,low_0.5,3.9967751527164577,바탕 잡음,8
+한글,r3,control,original,3.7344602082744274,글자 대비,14
+한글,r3,control,low_0.5,4.895177637144101,바탕 잡음,8
+한글,r4,genuine,original,1.7896461381857969,글자 대비,10
+한글,r4,genuine,low_0.5,,,0
+한글,r4,forged,original,2.2294525360538087,글자 대비,9
+한글,r4,forged,low_0.5,2.3003885545489395,글자 대비,2
+한글,r4,control,original,1.8960439222275765,바탕 잡음,9
+한글,r4,control,low_0.5,2.0862421673286926,바탕 잡음,2
+한글,r5,genuine,original,3.235753313947569,글자 대비,4
+한글,r5,genuine,low_0.5,4.784680467647204,선명도,3
+한글,r5,forged,original,1.4305906377619881,바탕 잡음,4
+한글,r5,forged,low_0.5,5.690007933784579,바탕 잡음,3
+한글,r5,control,original,2.0542942711508516,글자 대비,4
+한글,r5,control,low_0.5,2.9047453076365146,바탕 잡음,3
+한글,r6,genuine,original,0.8891783061665277,선명도,14
+한글,r6,genuine,low_0.5,0.9860572885201394,글자 대비,6
+한글,r6,forged,original,1.763508042552534,바탕 잡음,14
+한글,r6,forged,low_0.5,1.2506530565902636,글자 대비,6
+한글,r6,control,original,1.718193273969184,바탕 잡음,14
+한글,r6,control,low_0.5,2.210512729339761,글자 대비,6
+한글,r7,genuine,original,4.19463250328391,바탕 밝기,15
+한글,r7,genuine,low_0.5,4.956836998691112,바탕 밝기,13
+한글,r7,forged,original,4.201377087242349,바탕 밝기,15
+한글,r7,forged,low_0.5,6.255203682009121,글자 대비,14
+한글,r7,control,original,4.335060075716491,바탕 밝기,15
+한글,r7,control,low_0.5,4.582780348042121,바탕 밝기,14
