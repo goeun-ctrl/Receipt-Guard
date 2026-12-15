@@ -1,0 +1,288 @@
+[
+ {
+  "id": "cord_train_40",
+  "rows": [
+   {
+    "name": "BURGER CHIC DECKER",
+    "price": "68,000"
+   },
+   {
+    "name": "Home Made Lemonade",
+    "price": "40,000"
+   },
+   {
+    "name": "봉사료",
+    "price": "5,940"
+   },
+   {
+    "name": "세금",
+    "price": "11,394"
+   }
+  ],
+  "expected_total": 125334.0,
+  "total_text": "125,334",
+  "box": [
+   340,
+   544,
+   484,
+   570
+  ],
+  "width": 576,
+  "height": 864
+ },
+ {
+  "id": "cord_train_48",
+  "rows": [
+   {
+    "name": "Jamur Crispy",
+    "price": "27.000"
+   },
+   {
+    "name": "Nasi Putih",
+    "price": "14.000"
+   },
+   {
+    "name": "Sambel Kecap",
+    "price": "9.000"
+   },
+   {
+    "name": "Es Teh",
+    "price": "15.000"
+   },
+   {
+    "name": "봉사료",
+    "price": "Rp 1.950"
+   },
+   {
+    "name": "세금",
+    "price": "Rp 6.500"
+   }
+  ],
+  "expected_total": 73450.0,
+  "total_text": "Rp 73.450",
+  "box": [
+   432,
+   1047,
+   544,
+   1078
+  ],
+  "width": 660,
+  "height": 1394
+ },
+ {
+  "id": "cord_train_57",
+  "rows": [
+   {
+    "name": "PL. MUFFIN BLUEBERRY",
+    "price": "14,000"
+   },
+   {
+    "name": "RB. ABON AYAM",
+    "price": "9,000"
+   },
+   {
+    "name": "RB. COKLAT COFFEE",
+    "price": "8,000"
+   },
+   {
+    "name": "RB. RED BEAN",
+    "price": "8,000"
+   }
+  ],
+  "expected_total": 39000.0,
+  "total_text": "39,000",
+  "box": [
+   416,
+   684,
+   491,
+   717
+  ],
+  "width": 576,
+  "height": 864
+ },
+ {
+  "id": "cord_train_84",
+  "rows": [
+   {
+    "name": "Large 1",
+    "price": "11.000"
+   },
+   {
+    "name": "Pastry Keju",
+    "price": "20.000"
+   }
+  ],
+  "expected_total": 31000.0,
+  "total_text": "31.000",
+  "box": [
+   405,
+   348,
+   532,
+   400
+  ],
+  "width": 576,
+  "height": 864
+ },
+ {
+  "id": "cord_train_85",
+  "rows": [
+   {
+    "name": "Round Wagyu (1gr)",
+    "price": "47.200"
+   },
+   {
+    "name": "Wagyu Rice Box",
+    "price": "10.000"
+   }
+  ],
+  "expected_total": 57200.0,
+  "total_text": "57.200",
+  "box": [
+   670,
+   1001,
+   805,
+   1048
+  ],
+  "width": 960,
+  "height": 1280
+ },
+ {
+  "id": "cord_train_106",
+  "rows": [
+   {
+    "name": "Toblerone BanCheese",
+    "price": "28,182"
+   },
+   {
+    "name": "Roast Beef Crepes",
+    "price": "15,455"
+   },
+   {
+    "name": "세금",
+    "price": "4,364"
+   }
+  ],
+  "expected_total": 48001.0,
+  "total_text": "48,001",
+  "box": [
+   406,
+   572,
+   478,
+   610
+  ],
+  "width": 576,
+  "height": 864
+ },
+ {
+  "id": "cord_train_118",
+  "rows": [
+   {
+    "name": "Pdg Madness",
+    "price": "13,000"
+   },
+   {
+    "name": "BCT",
+    "price": "15,000"
+   }
+  ],
+  "expected_total": 28000.0,
+  "total_text": "28,000",
+  "box": [
+   356,
+   566,
+   444,
+   598
+  ],
+  "width": 576,
+  "height": 864
+ },
+ {
+  "id": "cord_train_157",
+  "rows": [
+   {
+    "name": "S-Matcha Macchiato",
+    "price": "50,000"
+   },
+   {
+    "name": "S-Ovaltine Macchiat",
+    "price": "44,000"
+   }
+  ],
+  "expected_total": 94000.0,
+  "total_text": "94,000",
+  "box": [
+   587,
+   1027,
+   675,
+   1059
+  ],
+  "width": 864,
+  "height": 1296
+ },
+ {
+  "id": "cord_train_179",
+  "rows": [
+   {
+    "name": "109.NG NANAS",
+    "price": "49,800"
+   },
+   {
+    "name": "DE13.PSANG IJO MDM",
+    "price": "29,800"
+   },
+   {
+    "name": "CT12.BLK JELY KPI IC",
+    "price": "29,800"
+   },
+   {
+    "name": "봉사료",
+    "price": "7,658"
+   },
+   {
+    "name": "세금",
+    "price": "11,706"
+   }
+  ],
+  "expected_total": 128764.0,
+  "total_text": "128,764",
+  "box": [
+   535,
+   755,
+   780,
+   794
+  ],
+  "width": 864,
+  "height": 1296
+ },
+ {
+  "id": "cord_train_206",
+  "rows": [
+   {
+    "name": "BASO KUAH",
+    "price": "43,636"
+   },
+   {
+    "name": "NASI PUTIH",
+    "price": "6.000"
+   },
+   {
+    "name": "A.MINERAL BOTOL",
+    "price": "8,000"
+   },
+   {
+    "name": "세금",
+    "price": "5,764"
+   }
+  ],
+  "expected_total": 63400.0,
+  "total_text": "63,400",
+  "box": [
+   413,
+   615,
+   496,
+   653
+  ],
+  "width": 576,
+  "height": 864
+ }
+]

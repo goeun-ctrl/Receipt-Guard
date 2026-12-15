@@ -1,0 +1,12 @@
+{
+ "device": "macOS-26.6-arm64-arm-64bit",
+ "chip": "arm64",
+ "threads": 4,
+ "torch": "2.15.0",
+ "verify_7crops_ms_median": 62.9,
+ "verify_7crops_ms_p90": 64.5,
+ "detect_boxes_ms_median": 455.3,
+ "reader_params_m": 3.78,
+ "reader_file_mb": 15.1,
+ "detector_file_mb": 83.2
+}

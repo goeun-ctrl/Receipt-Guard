@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# 직접 촬영한 영수증: 전화번호·카드번호 등 개인정보가 있어 올리지 않는다
+demo/real_kr/

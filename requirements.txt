@@ -1,0 +1,16 @@
+datasets
+pillow
+numpy
+opencv-python-headless
+scikit-learn
+pandas
+matplotlib
+torch
+timm
+onnx
+onnxruntime
+psutil
+easyocr
+gradio
+pytest
+gdown
