@@ -72,6 +72,9 @@ python demo/bench_final.py        # 최종 구성의 속도·크기 측정 → d
 
 읽기 모델 v2(`results_reader2_b/reader_ft.pt`), 확률 검증, 선명도 3구간 보정(오탐 목표 5%)을 그대로 쓰며 CPU(맥)에서도 돌아갑니다. 샘플은 CORD 테스트 분할 10장(`demo/samples/`)이고 품목 금액은 정답 데이터를 쓰는 상한 조건입니다.
 
+### 모델 가중치 (깃에 없음)
+이미지 위조 탐지 ResNet50(`results/weights/resnet50.pt`, 94MB)은 용량 때문에 저장소에 올리지 않았습니다. 학교 GPU 서버의 `receipt/results/weights/`에서 복사해 같은 경로에 두거나 `RECEIPTGUARD_CNN_WEIGHTS`로 경로를 지정하세요. 없으면 웹앱(`python demo/rg_demo.py`)은 이미지 모델 판정 없이 동작합니다. 자세한 현황은 `docs/TEAM_HANDOFF.md`를 보세요.
+
 데모: `python app.py` (CNN 탐지기 기준이며 규칙 검사와는 통합하지 않았습니다. `results/weights/`에 학습된 가중치 필요).
 
 ## 구성

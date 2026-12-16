@@ -374,6 +374,7 @@ def find_total(img: Image.Image, boxes, pool, labels=None):
 
 
 _CNN: dict = {}
+CNN_STRONG = 0.5  # 이 값 이상이면 '조작 의심'(테스트 211장: 정상 2.4%, 위조 88%). 0.35~0.5는 '추가 확인'(정상 3.8%, 위조 94.8%)
 CNN_THRESHOLD = 0.35  # 검증 영수증 208장에서 정상 오탐 5%로 맞춘 값(숫자 조각 점수의 사진 전체 최댓값 기준)
 
 
@@ -549,8 +550,12 @@ def render_analysis(res: dict) -> str:
     mis_strong = bool(res["suspect"]) and res.get("evidence", 0) >= 1
     tr_strong = [t for t in tr if t["z"] >= 8]
     extra = (["합계가 맞지 않음"] if mis_strong else []) + ([f"편집 흔적 {len(tr_strong)}곳"] if tr_strong else [])
-    if cf:
-        pmax = max(c["p"] for c in cf)
+    pmax = max((c["p"] for c in cf), default=0.0)
+    if cf and pmax < CNN_STRONG:
+        head = (f"<div class='ap-verdict bad'><div class='ap-vt'>추가 확인이 필요합니다</div>"
+                f"<div class='ap-vd'>이미지 위조 탐지 모델이 숫자 {len(cf)}곳을 약하게 의심했습니다(위조 확률 최대 {pmax:.0%}). 보라색 상자가 그 위치입니다."
+                + (f"<br>추가 근거: {' · '.join(extra)}." if extra else "") + " 확신하기는 어려워 원본과 비교해 보세요.</div></div>")
+    elif cf:
         head = (f"<div class='ap-verdict bad'><div class='ap-vt'>조작이 의심됩니다</div>"
                 f"<div class='ap-vd'>이미지 위조 탐지 모델이 숫자 {len(cf)}곳을 의심했습니다(위조 확률 최대 {pmax:.0%}). 사진의 보라색 상자가 그 위치입니다."
                 + (f"<br>추가 근거: {' · '.join(extra)}." if extra else "") + " 원본을 확인해 주세요.</div></div>")
