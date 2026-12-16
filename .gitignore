@@ -5,3 +5,6 @@ __pycache__/
 .DS_Store
 # 직접 촬영한 영수증: 전화번호·카드번호 등 개인정보가 있어 올리지 않는다
 demo/real_kr/
+
+# 이미지 위조 탐지 CNN 가중치(94MB): 서버 results/weights/resnet50.pt에서 받는다
+results/weights/

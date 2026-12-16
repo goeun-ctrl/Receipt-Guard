@@ -373,6 +373,31 @@ def find_total(img: Image.Image, boxes, pool, labels=None):
     return b, v, lab, how, ev
 
 
+_CNN: dict = {}
+CNN_THRESHOLD = 0.35  # 검증 영수증 208장에서 정상 오탐 5%로 맞춘 값(숫자 조각 점수의 사진 전체 최댓값 기준)
+
+
+def cnn_scores(img: Image.Image, boxes, k: int = 3) -> list[float]:
+    """이미지 위조 탐지 CNN(ResNet50)이 금액 상자 주변 224px 조각마다 매긴 위조 확률.
+    총액 주변 조각으로 학습했다. 조각 k개(조금씩 어긋나게 자름)의 최댓값을 쓴다."""
+    from receiptguard.models import score_receipt
+    from receiptguard.train import load_model, make_predict_fn
+
+    if "fn" not in _CNN:
+        path = os.environ.get("RECEIPTGUARD_CNN_WEIGHTS", os.path.join(ROOT, "results", "weights", "resnet50.pt"))
+        if not os.path.exists(path):
+            _CNN["fn"] = None
+        else:
+            import torch
+
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+            _CNN["fn"] = make_predict_fn(load_model("resnet50", path, dev), dev)
+    fn = _CNN["fn"]
+    if fn is None:
+        return [None] * len(boxes)
+    return [score_receipt(fn, img, b, 224, k) for b in boxes]
+
+
 def analyze(img: Image.Image) -> dict:
     """사진 한 장을 자동 분석한다: 총액 위치 찾기 → 품목 금액 읽기·합계 비교 → 금액 상자별 편집 흔적 검사."""
     from receiptguard.ocr import detect_boxes
@@ -385,6 +410,8 @@ def analyze(img: Image.Image) -> dict:
         return {"error": "사진에서 금액을 찾지 못했습니다. 더 선명한 사진을 올려 주세요."}
     tbox, tval, tlab, how, ev = ft
     res = auto_judge(img, tbox, boxes, pool=pool)
+    cs = cnn_scores(img, [b for v, b in pool][:24])
+    cnn = [{"box": b, "value": v, "p": c, "is_total": b == tuple(tbox)} for (v, b), c in zip(pool[:24], cs) if c is not None]
     traces, zs = [], []
     for v, b in pool:
         z, feat, n = edit_signal(img, b, boxes)
@@ -400,7 +427,11 @@ def analyze(img: Image.Image) -> dict:
     for t in traces:
         d.rectangle(t["box"], outline=(240, 140, 0), width=lw + 1)
     d.rectangle(tuple(tbox), outline=(214, 40, 40), width=lw + 1)
-    res.update({"image": shown, "total_box": tuple(tbox), "total_label": tlab, "found_by": how, "evidence": ev, "all_z": [round(float(z), 2) for z in zs], "traces": traces, "n_boxes": len(boxes), "n_amounts": len(pool)})
+    for c in cnn:  # 이미지 모델이 의심한 숫자: 다른 상자와 겹쳐도 보이도록 바깥에 보라색 상자
+        if c["p"] >= CNN_THRESHOLD:
+            b = c["box"]; g = lw + 4
+            d.rectangle((b[0] - g, b[1] - g, b[2] + g, b[3] + g), outline=(142, 36, 170), width=lw + 2)
+    res.update({"image": shown, "total_box": tuple(tbox), "total_label": tlab, "found_by": how, "evidence": ev, "cnn": cnn, "cnn_flag": [c for c in cnn if c["p"] >= CNN_THRESHOLD], "all_z": [round(float(z), 2) for z in zs], "traces": traces, "n_boxes": len(boxes), "n_amounts": len(pool)})
     return res
 
 
@@ -512,26 +543,26 @@ def render_analysis(res: dict) -> str:
     res = dict(res, no_forensic=True)
     tbl, verdict = render({"rows": rows}, res)
     tr = res["traces"]
-    # 평가(테스트 영수증 211장)로 정한 두 단계: 총액을 항목 이름·합 일치로 확인했거나 편집 신호가 8 이상이면 '의심',
-    # 그보다 약한 신호(총액 근거 없음, 신호 4.5~8)는 '참고'로만 보여 준다.
+    # 1순위 판정은 이미지 모델(CNN)이다: 금액 숫자 조각 중 하나라도 위조 확률이 기준(검증 영수증에서 정상 오탐 5%로 정함)을 넘으면 '조작 의심'.
+    # 합계 불일치와 편집 흔적은 이미지 모델이 놓친 것을 보완하는 '추가 확인'이다.
+    cf = res.get("cnn_flag") or []
     mis_strong = bool(res["suspect"]) and res.get("evidence", 0) >= 1
     tr_strong = [t for t in tr if t["z"] >= 8]
-    n_bad = int(mis_strong) + int(bool(tr_strong))
-    weak = bool(res["suspect"]) or bool(tr)
-    if n_bad:
-        why = []
-        if mis_strong:
-            why.append("합계가 맞지 않음")
-        if tr_strong:
-            why.append(f"편집 흔적 {len(tr_strong)}곳")
-        head = (f"<div class='ap-verdict bad'><div class='ap-vt'>의심되는 점 {n_bad}가지</div>"
-                f"<div class='ap-vd'>{' · '.join(why)}.<br>사진의 빨간 상자는 총액, 주황 상자는 편집 흔적이 의심되는 숫자입니다. 원본을 확인해 주세요.</div></div>")
-    elif weak:
+    extra = (["합계가 맞지 않음"] if mis_strong else []) + ([f"편집 흔적 {len(tr_strong)}곳"] if tr_strong else [])
+    if cf:
+        pmax = max(c["p"] for c in cf)
+        head = (f"<div class='ap-verdict bad'><div class='ap-vt'>조작이 의심됩니다</div>"
+                f"<div class='ap-vd'>이미지 위조 탐지 모델이 숫자 {len(cf)}곳을 의심했습니다(위조 확률 최대 {pmax:.0%}). 사진의 보라색 상자가 그 위치입니다."
+                + (f"<br>추가 근거: {' · '.join(extra)}." if extra else "") + " 원본을 확인해 주세요.</div></div>")
+    elif extra:
+        head = (f"<div class='ap-verdict bad'><div class='ap-vt'>추가 확인이 필요합니다</div>"
+                f"<div class='ap-vd'>이미지 위조 탐지 모델은 의심하지 않았지만 {' · '.join(extra)}.<br>빨간 상자는 총액, 주황 상자는 편집 흔적이 의심되는 숫자입니다.</div></div>")
+    elif res["suspect"] or tr:
         head = ("<div class='ap-verdict'><div class='ap-vt'>참고할 점이 있습니다</div>"
-                "<div class='ap-vd'>확실한 근거는 없지만 약한 신호가 있습니다(총액 위치를 확신하지 못했거나, 편집 신호가 약합니다). 아래 내용을 확인해 보세요.</div></div>")
+                "<div class='ap-vd'>이미지 위조 탐지 모델은 의심하지 않았습니다. 약한 신호만 있습니다(총액 위치를 확신하지 못했거나, 편집 신호가 약합니다).</div></div>")
     else:
         head = ("<div class='ap-verdict ok'><div class='ap-vt'>특이사항 없음</div>"
-                "<div class='ap-vd'>합계가 맞고 편집 흔적도 보이지 않습니다. 위조가 없다는 뜻은 아니며, 확인할 영수증을 줄이는 용도입니다.</div></div>")
+                "<div class='ap-vd'>이미지 위조 탐지 모델이 의심한 숫자가 없고, 합계도 맞고 편집 흔적도 보이지 않습니다. 위조가 없다는 뜻은 아니며, 확인할 영수증을 줄이는 용도입니다.</div></div>")
     how = (f"항목 이름 '{res['total_label'][:12]}'이(가) 있는 줄" if res["found_by"] == "항목 이름" else ("위쪽 금액들의 합과 맞는 금액" if "합과" in res["found_by"] else "가장 그럴듯해 보이는 금액(근거가 약함)"))
     where = (f"<div class='ap-note'><div class='ap-nt'>총액 위치(자동)</div>{how}을 총액으로 판단했습니다. 금액 {res['n_amounts']}개를 읽었습니다."
              "<br>총액이 다르게 잡혔다면 '직접 지정' 탭에서 총액 숫자를 클릭해 고칠 수 있습니다.</div>")
@@ -640,12 +671,12 @@ footer {display:none !important;}
 """
 
 HERO = """<div class='ap-hero'><h1>ReceiptGuard</h1>
-<div class='ap-tag'>영수증 총액이 품목 합계와 맞는지 확인합니다.</div>
-<div class='ap-sub'>읽기 실수와 숫자 위조를 구분해, 정말 확인이 필요한 영수증만 골라 줍니다. 사진은 이 컴퓨터에서만 처리됩니다.</div>
-<div class='ap-pills'><span>자동 통과</span><span>확인 요청</span></div></div>"""
+<div class='ap-tag'>영수증 사진이 조작되었는지 확인합니다.</div>
+<div class='ap-sub'>사진만 올리면 이미지 위조 탐지 모델이 조작이 의심되는 숫자를 찾아 표시합니다. 합계 비교와 편집 흔적은 보조 근거입니다. 사진은 이 컴퓨터에서만 처리됩니다.</div>
+<div class='ap-pills'><span>특이사항 없음</span><span>조작 의심</span></div></div>"""
 
 STEPS_AUTO = """<div class='ap-steps'><div class='ap-step'><b>1</b>영수증 사진을 올립니다</div>
-<div class='ap-step'><b>2</b>총액·품목 금액과 편집 흔적을 자동으로 찾습니다</div><div class='ap-step'><b>3</b>의심되는 점과 위치를 확인합니다</div></div>"""
+<div class='ap-step'><b>2</b>이미지 모델이 숫자마다 조작 여부를 판단합니다</div><div class='ap-step'><b>3</b>의심되는 숫자의 위치와 근거를 확인합니다</div></div>"""
 
 STEPS = """<div class='ap-steps'><div class='ap-step'><b>1</b>영수증 사진을 올립니다</div>
 <div class='ap-step'><b>2</b>사진에서 총액 숫자를 클릭합니다</div><div class='ap-step'><b>3</b>자동으로 읽은 금액을 확인합니다</div></div>"""

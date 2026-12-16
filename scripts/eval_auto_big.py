@@ -22,9 +22,9 @@ shard, nshard = int(os.environ.get("SHARD", 0)), int(os.environ.get("NSHARD", 1)
 limit = int(os.environ.get("LIMIT", 0)) or None
 with open("data/manifest/items.jsonl", encoding="utf-8") as f:
     items = {d["id"]: d for d in (json.loads(l) for l in f if l.strip())}
-rs = [r for r in _test_receipts("data/manifest/receipts.jsonl", "test", 0) if r.id in items and items[r.id]["reconciled"]]
+rs = [r for r in _test_receipts("data/manifest/receipts.jsonl", os.environ.get("SPLIT", "test"), 0) if r.id in items and items[r.id]["reconciled"]]
 rs = [r for r in rs if zlib.crc32(r.id.encode()) % nshard == shard][:limit]
-os.makedirs("results_auto", exist_ok=True)
+OUTD = os.environ.get("OUTD", "results_auto"); os.makedirs(OUTD, exist_ok=True)
 D._verifier()
 rows = []
 for r in rs:
@@ -41,7 +41,10 @@ for r in rs:
         tb = res["total_box"]
         rows.append({"id": r.id, "dataset": r.dataset, "kind": kind, "iou": round(iou(tb, box), 2), "found_read": res["read"],
                      "gt_total": float(items[r.id]["expected_total"]), "found_by": res["found_by"], "expected": res["expected"], "score": round(res["score"], 1),
-                     "suspect": bool(res["suspect"]), "n_traces": len(res["traces"]), "evidence": res["evidence"], "max_z": max(res["all_z"] or [0]), "tot_z": max([t["z"] for t in res["traces"] if t["is_total"]] or [0]), "n_amounts": res["n_amounts"]})
+                     "suspect": bool(res["suspect"]), "n_traces": len(res["traces"]), "evidence": res["evidence"], "max_z": max(res["all_z"] or [0]), "tot_z": max([t["z"] for t in res["traces"] if t["is_total"]] or [0]), "n_amounts": res["n_amounts"],
+                     "cnn_tot": max([c["p"] for c in res["cnn"] if c["is_total"]] or [-1]), "cnn_max": max([c["p"] for c in res["cnn"]] or [-1]),
+                     "cnn_gt": max([c["p"] for c in res["cnn"] if iou(c["box"], box) >= 0.3] or [-1]),
+                     "cnn_other": max([c["p"] for c in res["cnn"] if iou(c["box"], box) < 0.3] or [-1])})
         print(rows[-1], flush=True)
-    pd.DataFrame(rows).to_csv(f"results_auto/auto_shard{shard}.csv", index=False)
+    pd.DataFrame(rows).to_csv(f"{OUTD}/auto_shard{shard}.csv", index=False)
 print("완료", flush=True)
