@@ -1,5 +1,29 @@
 # ReceiptGuard: 영수증 금액 무결성 점검
 
+## 새 웹 UI 실행하기
+
+사진 업로드 → 자동 분석 → 판정과 의심 위치 확인 흐름의 별도 웹 화면입니다. 기존 Gradio 데모도 유지됩니다.
+
+```bash
+python -m pip install -r requirements.txt
+python demo/product_api.py
+```
+
+브라우저에서 **http://127.0.0.1:7860**을 여세요. 이 주소는 실행한 컴퓨터에서만 접속할 수 있습니다.
+
+- **필수 모델:** 학교 서버의 `receipt/results/weights/resnet50.pt`를 이 프로젝트의 `results/weights/resnet50.pt`에 복사하세요. 모델 파일은 GitHub에 포함되지 않습니다. 다른 위치라면 `RECEIPTGUARD_CNN_WEIGHTS`로 지정하세요.
+- 총액 읽기 모델은 저장소의 `results_reader2_b/reader_ft.pt`를 사용합니다. EasyOCR의 기본 영어·한글·글자 검출 모델은 처음 실행할 때 다운로드될 수 있습니다.
+- 금액을 직접 입력하지 않고 사진만으로 분석합니다. 이미지 모델은 주 판정, 금액 일관성 비교는 보조 정보입니다. 금액 후보 중 최대 24곳을 검사합니다.
+- 예시 원본·금액 변경·동일 금액 재편집은 같은 화면에서 전환합니다. 분석 표시와 원본 사진을 비교할 수 있습니다.
+- 모델 점수 0.5 이상은 조작 의심, 0.35 이상은 추가 확인입니다. 합계 등 보조 근거에 따라 추가 확인을 요청할 수 있습니다. 모델 결과가 없으면 정상으로 판정하지 않습니다.
+- 업로드는 최대 15MB이며 사진을 디스크나 결과 캐시에 보관하지 않습니다. 제공된 예시 3개의 분석 결과만 메모리에 캐시합니다.
+- 이 화면은 영수증의 진위를 확정하지 않습니다. 실제 사진의 오탐, 합성 위조 평가의 한계는 아래 기록과 `docs/TEAM_HANDOFF.md`를 참고하세요.
+
+화면: `demo/ui/` · API: `demo/product_api.py` · 분석 연결: `demo/analysis_engine.py` (팀 분석 코드 `9f4727b` 기준, Windows CPU EasyOCR 로딩 호환 적용).
+웹폰트는 Pretendard Variable v1.3.9이며, 저작권과 SIL OFL 1.1은 `demo/ui/fonts/LICENSE.txt`에 포함되어 있습니다.
+
+---
+
 영수증 총액이 틀리는 두 원인, **AI의 오독(OCR 오류)** 과 **누군가의 위변조**가 사진 품질이 나빠질 때 얼마나 위험해지는지를 같은 잣대로 비교하고, 위변조 탐지가 폰에 올릴 만큼 가벼운지 측정합니다.
 
 - **결과 보고서:** [docs/ReceiptGuard_결과보고서.pdf](docs/ReceiptGuard_결과보고서.pdf) (7쪽). 노션용 정리는 [docs/notion_draft.md](docs/notion_draft.md).
